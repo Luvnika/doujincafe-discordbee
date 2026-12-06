@@ -121,9 +121,70 @@ namespace MusicBeePlugin
 
         public string LargeImageText
         {
-            get => _largeImageText ?? "[Album]";
+            // Empty "()" is removed automatically when the track has no year.
+            get => _largeImageText ?? "[Album] ([YearOnly])";
             set => SetIfChanged("_largeImageText", value);
         }
+
+        [DataMember] private bool? _showPlayStateIcon;
+
+        /// <summary>Small play/pause/stop icon in the corner of the large image.</summary>
+        public bool ShowPlayStateIcon
+        {
+            get => !_showPlayStateIcon.HasValue || _showPlayStateIcon.Value;
+            set => SetIfChanged("_showPlayStateIcon", value);
+        }
+
+        #region Buttons
+        // Discord allows up to two buttons. Placeholders in the URL are URL-encoded.
+        [DataMember] private bool? _button1Enabled;
+
+        public bool Button1Enabled
+        {
+            get => !_button1Enabled.HasValue || _button1Enabled.Value;
+            set => SetIfChanged("_button1Enabled", value);
+        }
+
+        [DataMember] private string _button1Label;
+
+        public string Button1Label
+        {
+            get => _button1Label ?? "View album on Last.fm";
+            set => SetIfChanged("_button1Label", value);
+        }
+
+        [DataMember] private string _button1Url;
+
+        public string Button1Url
+        {
+            get => _button1Url ?? "https://www.last.fm/music/[AlbumArtist]/[Album]";
+            set => SetIfChanged("_button1Url", value);
+        }
+
+        [DataMember] private bool? _button2Enabled;
+
+        public bool Button2Enabled
+        {
+            get => _button2Enabled.HasValue && _button2Enabled.Value;
+            set => SetIfChanged("_button2Enabled", value);
+        }
+
+        [DataMember] private string _button2Label;
+
+        public string Button2Label
+        {
+            get => _button2Label ?? "View song on Last.fm";
+            set => SetIfChanged("_button2Label", value);
+        }
+
+        [DataMember] private string _button2Url;
+
+        public string Button2Url
+        {
+            get => _button2Url ?? "https://www.last.fm/music/[Artist]/_/[TrackTitle]";
+            set => SetIfChanged("_button2Url", value);
+        }
+        #endregion
 
         #region imgbb
         [DataMember] private bool? _imgbbEnabled;

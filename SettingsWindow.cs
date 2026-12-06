@@ -23,6 +23,13 @@ namespace MusicBeePlugin
         private TextBox textBoxImgbbKey;
         private Button buttonImgbbClearCache;
         private Label labelImgbbStatus;
+        private CheckBox checkBoxPlayStateIcon;
+        private CheckBox checkBoxButton1;
+        private TextBox textBoxButton1Label;
+        private TextBox textBoxButton1Url;
+        private CheckBox checkBoxButton2;
+        private TextBox textBoxButton2Label;
+        private TextBox textBoxButton2Url;
 
         public SettingsWindow(Plugin parent, Settings settings)
         {
@@ -41,21 +48,24 @@ namespace MusicBeePlugin
         /// <summary>Controls added by this fork (kept out of the designer file to keep the diff small).</summary>
         private void InitializeExtraControls()
         {
-            const int extraHeight = 150;
-            var newSize = new Size(Size.Width, Size.Height + extraHeight);
+            const int extraHeight = 300;
+            // Don't grow past the screen on small displays; the options area scrolls instead.
+            var workArea = Screen.PrimaryScreen?.WorkingArea.Height ?? 1080;
+            var newSize = new Size(Size.Width, Math.Min(Size.Height + extraHeight, workArea));
             // Order matters: raising MinimumSize above MaximumSize would also push MaximumSize up.
             MaximumSize = newSize;
             MinimumSize = newSize;
             Size = newSize;
 
             var panel = splitContainer2.Panel1;
+            panel.AutoScroll = true;
 
             // --- Discord activity -------------------------------------------------------------
             var activityGroup = new GroupBox
             {
                 Text = "Discord activity",
                 Location = new Point(8, 303),
-                Size = new Size(236, 140)
+                Size = new Size(236, 162)
             };
 
             activityGroup.Controls.Add(new Label { Text = "Activity type:", AutoSize = true, Location = new Point(6, 20) });
@@ -90,12 +100,20 @@ namespace MusicBeePlugin
             });
             activityGroup.Controls.Add(comboStatusDisplay);
 
+            checkBoxPlayStateIcon = new CheckBox
+            {
+                Text = "Show play / pause icon",
+                AutoSize = true,
+                Location = new Point(9, 107)
+            };
+            activityGroup.Controls.Add(checkBoxPlayStateIcon);
+
             activityGroup.Controls.Add(new Label
             {
                 Text = "Details = 1st line, State = 2nd line,\r\nLarge Image Text = 3rd line.",
                 AutoSize = true,
                 ForeColor = SystemColors.GrayText,
-                Location = new Point(6, 106)
+                Location = new Point(6, 130)
             });
 
             // --- imgbb ----------------------------------------------------------------------
@@ -103,7 +121,7 @@ namespace MusicBeePlugin
             {
                 Text = "Album cover (imgbb)",
                 Location = new Point(256, 303),
-                Size = new Size(236, 140)
+                Size = new Size(236, 162)
             };
 
             checkBoxImgbb = new CheckBox
@@ -153,14 +171,47 @@ namespace MusicBeePlugin
             labelImgbbStatus = new Label
             {
                 AutoSize = false,
-                Location = new Point(6, 110),
-                Size = new Size(224, 26),
+                Location = new Point(6, 112),
+                Size = new Size(224, 44),
                 ForeColor = SystemColors.GrayText
             };
             imgbbGroup.Controls.Add(labelImgbbStatus);
 
+            // --- Buttons --------------------------------------------------------------------
+            var buttonsGroup = new GroupBox
+            {
+                Text = "Buttons (max. 2)",
+                Location = new Point(8, 471),
+                Size = new Size(484, 124)
+            };
+
+            buttonsGroup.Controls.Add(new Label { Text = "Label", AutoSize = true, Location = new Point(87, 17) });
+            buttonsGroup.Controls.Add(new Label { Text = "URL (placeholders allowed)", AutoSize = true, Location = new Point(197, 17) });
+
+            checkBoxButton1 = new CheckBox { Text = "Button 1", AutoSize = true, Location = new Point(9, 36) };
+            textBoxButton1Label = new TextBox { Location = new Point(90, 34), Size = new Size(102, 20), MaxLength = 31 };
+            textBoxButton1Url = new TextBox { Location = new Point(200, 34), Size = new Size(274, 20), MaxLength = 512 };
+            checkBoxButton2 = new CheckBox { Text = "Button 2", AutoSize = true, Location = new Point(9, 62) };
+            textBoxButton2Label = new TextBox { Location = new Point(90, 60), Size = new Size(102, 20), MaxLength = 31 };
+            textBoxButton2Url = new TextBox { Location = new Point(200, 60), Size = new Size(274, 20), MaxLength = 512 };
+            buttonsGroup.Controls.AddRange(new Control[]
+            {
+                checkBoxButton1, textBoxButton1Label, textBoxButton1Url,
+                checkBoxButton2, textBoxButton2Label, textBoxButton2Url
+            });
+
+            buttonsGroup.Controls.Add(new Label
+            {
+                Text = "Placeholders in URLs are encoded, e.g. https://www.last.fm/music/[AlbumArtist]/[Album]\r\n" +
+                       "Discord shows activity buttons to other people only, not to yourself.",
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+                Location = new Point(6, 88)
+            });
+
             panel.Controls.Add(activityGroup);
             panel.Controls.Add(imgbbGroup);
+            panel.Controls.Add(buttonsGroup);
         }
 
         private void UpdatePreviewHeader()
@@ -231,6 +282,13 @@ namespace MusicBeePlugin
             comboStatusDisplay.SelectedIndex = Math.Max(0, Array.IndexOf(StatusDisplayValues, settings.StatusDisplay));
             checkBoxImgbb.Checked = settings.ImgbbEnabled;
             textBoxImgbbKey.Text = settings.ImgbbApiKey;
+            checkBoxPlayStateIcon.Checked = settings.ShowPlayStateIcon;
+            checkBoxButton1.Checked = settings.Button1Enabled;
+            textBoxButton1Label.Text = settings.Button1Label;
+            textBoxButton1Url.Text = settings.Button1Url;
+            checkBoxButton2.Checked = settings.Button2Enabled;
+            textBoxButton2Label.Text = settings.Button2Label;
+            textBoxButton2Url.Text = settings.Button2Url;
             UpdatePreviewHeader();
             UpdateImgbbStatus();
         }
@@ -259,6 +317,21 @@ namespace MusicBeePlugin
                 return;
             }
 
+            foreach (var (enabled, url, name) in new[]
+                     {
+                         (checkBoxButton1.Checked, textBoxButton1Url.Text.Trim(), "Button 1"),
+                         (checkBoxButton2.Checked, textBoxButton2Url.Text.Trim(), "Button 2")
+                     })
+            {
+                if (enabled && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                    !url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show(this, name + ": the URL must start with https:// or http://",
+                        "DiscordBee", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+            }
+
             _settings.PresenceTrackNo = textBoxTrackNo.Text;
             _settings.PresenceTrackCnt = textBoxTrackCnt.Text;
             _settings.PresenceDetails = textBoxDetails.Text;
@@ -279,6 +352,13 @@ namespace MusicBeePlugin
             _settings.StatusDisplay = StatusDisplayValues[Math.Max(0, comboStatusDisplay.SelectedIndex)];
             _settings.ImgbbEnabled = checkBoxImgbb.Checked;
             _settings.ImgbbApiKey = textBoxImgbbKey.Text.Trim();
+            _settings.ShowPlayStateIcon = checkBoxPlayStateIcon.Checked;
+            _settings.Button1Enabled = checkBoxButton1.Checked;
+            _settings.Button1Label = textBoxButton1Label.Text.Trim();
+            _settings.Button1Url = textBoxButton1Url.Text.Trim();
+            _settings.Button2Enabled = checkBoxButton2.Checked;
+            _settings.Button2Label = textBoxButton2Label.Text.Trim();
+            _settings.Button2Url = textBoxButton2Url.Text.Trim();
 
             if (_defaultsRestored && !_settings.IsDirty)
             {

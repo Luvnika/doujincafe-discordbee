@@ -7,7 +7,18 @@ que a su vez es un fork de [sll552/DiscordBee](https://github.com/sll552/Discord
 *English: MusicBee → Discord Rich Presence plugin. This fork shows the activity as "Listening to", puts the song title on the
 main line, uploads album covers to imgbb, and fixes several connection bugs. See "Cambios" below.*
 
-## Cambios en esta versión (1.5.0)
+## Novedades en 1.6.0
+
+- **Botones configurables (hasta 2).** Por defecto se activa **"View album on Last.fm"**, que abre la página del álbum
+  (`https://www.last.fm/music/[AlbumArtist]/[Album]`). El segundo botón, que viene desactivado, abre la canción en Last.fm.
+  Puedes cambiar el texto y la URL de cada uno, y usar cualquier campo entre corchetes: los valores se codifican para URL
+  (los espacios pasan a `+`).
+  Discord muestra los botones **solo a los demás**: en tu propio perfil no los ves.
+- **Opción para mostrar u ocultar el icono de reproducir/pausa**, el círculo pequeño en la esquina de la portada
+  (*Show play / pause icon*).
+- **Año junto al álbum:** la tercera línea muestra `Álbum (2007)`. Si la canción no tiene año, el paréntesis vacío desaparece.
+
+## Cambios en 1.5.0
 
 **El nombre de la canción ya va donde debe**
 - Antes Discord mostraba "Jugando a **MusicBee**", con `Artista - Álbum` en la línea principal y el título abajo.
@@ -44,7 +55,7 @@ main line, uploads album covers to imgbb, and fixes several connection bugs. See
 ## Instalación
 
 1. Cierra MusicBee.
-2. Descomprime `DiscordBee-1.5.0.zip` y copia los 3 archivos (`mb_DiscordBee.dll`, `DiscordRPC.dll`, `Newtonsoft.Json.dll`)
+2. Descomprime `DiscordBee-1.6.0.zip` (en la sección *Releases* de GitHub) y copia los 3 archivos (`mb_DiscordBee.dll`, `DiscordRPC.dll`, `Newtonsoft.Json.dll`)
    en la carpeta de plugins de MusicBee, normalmente `C:\Program Files (x86)\MusicBee\Plugins`.
    Si tenías una versión anterior, reemplaza los archivos. Windows pedirá permiso de administrador.
 3. Abre MusicBee. Si no aparece activo, ve a *Edit → Preferences → Plugins* y activa **DiscordBee**.
@@ -73,9 +84,18 @@ En la ventana de ajustes puedes escribir cualquier campo de MusicBee entre corch
 |---|---|---|
 | Details (caja superior) | Línea 1, en negrita | `[TrackTitle]` |
 | State (caja inferior) | Línea 2 | `[Artist]` |
-| Large Image Text (caja de la imagen) | Línea 3 / al pasar el ratón por la portada | `[Album]` |
-| Small Image Text | Al pasar el ratón por el icono ▶ / ⏸ | `[Volume]%` |
+| Large Image Text (caja de la imagen) | Línea 3 / al pasar el ratón por la portada | `[Album] ([YearOnly])` |
+| Small Image Text | Al pasar el ratón por el icono ▶ / ⏸ (si está activado) | `[Volume]%` |
 | `( [TrackNo] of [TrackCount] )` | "(3 de 12)" | número de pista |
+| Button 1 / Button 2 | Botones bajo la actividad (los ven los demás) | Álbum en Last.fm / canción en Last.fm (desactivado) |
+
+Los paréntesis `()` que quedan vacíos porque falta un dato se quitan solos. Si quieres el año original y no el de la
+edición, usa `[OriginalYear]`.
+
+Ejemplos de URL para botones:
+- Álbum en Last.fm: `https://www.last.fm/music/[AlbumArtist]/[Album]`
+- Canción en Last.fm: `https://www.last.fm/music/[Artist]/_/[TrackTitle]`
+- Buscar en YouTube: `https://www.youtube.com/results?search_query=[Artist]+[TrackTitle]`
 
 Si ya habías guardado textos personalizados con la versión anterior, se mantienen. Para recuperar los nuevos valores pulsa
 **Restore Defaults** y luego **Save and Close**.

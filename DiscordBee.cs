@@ -40,7 +40,7 @@ namespace MusicBeePlugin
             _about.TargetApplication = "";   // current only applies to artwork, lyrics or instant messenger name that appears in the provider drop down selector or target Instant Messenger
             _about.Type = PluginType.General;
             _about.VersionMajor = 1;  // your plugin version
-            _about.VersionMinor = 5;
+            _about.VersionMinor = 6;
             _about.Revision = 0;
             _about.MinInterfaceVersion = MinInterfaceVersion;
             _about.MinApiRevision = MinApiRevision;
@@ -228,10 +228,21 @@ namespace MusicBeePlugin
                 int.TryParse(Render(_settings.PresenceTrackCnt), out var trackcnt);
                 int.TryParse(Render(_settings.PresenceTrackNo), out var trackno);
                 metadata.TryGetValue("Album", out var album);
+                _rpcClient.SetButtons(
+                    RenderButton(_settings.Button1Enabled, _settings.Button1Label, _settings.Button1Url, Render, metadata),
+                    RenderButton(_settings.Button2Enabled, _settings.Button2Label, _settings.Button2Url, Render, metadata));
+
                 _rpcClient.SetTrackNumbers(trackno, trackcnt, string.IsNullOrEmpty(album) ? null : "album-" + ImgbbUploader.ComputeHash(System.Text.Encoding.UTF8.GetBytes(album)));
 
                 _rpcClient.UpdatePresence();
             }
+        }
+
+        private (string label, string url) RenderButton(bool enabled, string label, string urlTemplate,
+            Func<string, string> render, Dictionary<string, string> metadata)
+        {
+            if (!enabled) return (null, null);
+            return (render(label), _layoutHandler.RenderUrl(urlTemplate, metadata));
         }
 
         private void UpdateTimestamps(PlayState playState)
@@ -308,7 +319,15 @@ namespace MusicBeePlugin
             var largeImageKey = GetAlbumArtUrl(metadata) ?? render(_settings.LargeImageId);
 
             _rpcClient.SetLargeAssets(largeImageKey, largeImageText);
-            _rpcClient.SetSmallAssets(smallImageKey, render(_settings.SmallImageText));
+
+            if (_settings.ShowPlayStateIcon)
+            {
+                _rpcClient.SetSmallAssets(smallImageKey, render(_settings.SmallImageText));
+            }
+            else
+            {
+                _rpcClient.SetSmallAssets(null, null);
+            }
         }
 
         /// <summary>

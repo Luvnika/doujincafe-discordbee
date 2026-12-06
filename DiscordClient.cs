@@ -107,6 +107,34 @@ namespace MusicBeePlugin
             }
         }
 
+        /// <summary>
+        /// Set up to two buttons (label, url). Invalid or empty entries are skipped.
+        /// Note: Discord does not show your own activity buttons to you, only to others.
+        /// </summary>
+        public void SetButtons(params (string label, string url)[] buttons)
+        {
+            var list = new System.Collections.Generic.List<Button>();
+            foreach (var (label, url) in buttons)
+            {
+                if (list.Count == 2) break;
+                var safeLabel = TruncateBytes(label?.Trim(), 31);
+                if (string.IsNullOrWhiteSpace(safeLabel) || string.IsNullOrWhiteSpace(url)) continue;
+                try
+                {
+                    list.Add(new Button { Label = PadLabel(safeLabel), Url = url });
+                }
+                catch (Exception e)
+                {
+                    Debug.WriteLine($"DiscordBee: skipping invalid button '{label}': {e.Message}");
+                }
+            }
+
+            lock (_lock)
+            {
+                _presence.Buttons = list.Count == 0 ? null : list.ToArray();
+            }
+        }
+
         public void ClearAssets()
         {
             lock (_lock)
@@ -252,6 +280,22 @@ namespace MusicBeePlugin
         }
 
         #region Utilities
+
+        private static string PadLabel(string label)
+        {
+            // Discord rejects 1-character strings; the blank char is 3 bytes, keep within 31.
+            return label.Length < 2 ? TruncateBytes(label, 28) + "⠀" : label;
+        }
+
+        private static string TruncateBytes(string input, int maxBytes)
+        {
+            if (string.IsNullOrEmpty(input) || Encoding.UTF8.GetByteCount(input) <= maxBytes) return input;
+            var buffer = new byte[maxBytes];
+            var chars = input.ToCharArray();
+            Encoding.UTF8.GetEncoder().Convert(chars, 0, chars.Length, buffer, 0, buffer.Length,
+                true, out _, out var bytesUsed, out _);
+            return Encoding.UTF8.GetString(buffer, 0, bytesUsed).TrimEnd();
+        }
 
         private static string SanitizeKey(string key)
         {

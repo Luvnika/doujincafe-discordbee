@@ -29,8 +29,10 @@ namespace MusicBeePlugin
         }
       }
       input = Replace(input, emptyValues);
+      // remove brackets left empty by missing values, e.g. "Album ()" when there is no year
+      input = Regex.Replace(input, "\\(\\s*\\)|\\{\\s*\\}|<\\s*>", "");
       // remove excess whitespace
-      input = Regex.Replace(input, "\\s+", " ");
+      input = Regex.Replace(input, "\\s+", " ").Trim();
 
       if (string.IsNullOrEmpty(seperators)) return input;
       foreach (var sep in seperators)
@@ -75,6 +77,30 @@ namespace MusicBeePlugin
     public string Render(string layoutStr, Dictionary<string,string> values, string seperators)
     {
       return Replace(Clean(layoutStr, values, seperators), values);
+    }
+
+    /// <summary>
+    /// Render a URL template: placeholder values are URL-encoded (spaces become '+', as Last.fm and
+    /// search engines expect) and no separator cleanup is done, so "https://" stays intact.
+    /// Returns null if the result is not a valid http(s) URL.
+    /// </summary>
+    public string RenderUrl(string urlTemplate, Dictionary<string, string> values)
+    {
+      if (string.IsNullOrWhiteSpace(urlTemplate)) return null;
+
+      var url = _layoutElementRegex.Replace(urlTemplate.Trim(), match =>
+      {
+        if (match.Groups.Count != 2) return match.Value;
+        var key = match.Groups[1].Value;
+        if (!values.TryGetValue(key, out var value)) return match.Value;
+        return Uri.EscapeDataString((value ?? "").Trim()).Replace("%20", "+");
+      });
+
+      return Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+             (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+             url.Length <= 512
+        ? url
+        : null;
     }
   }
 }
