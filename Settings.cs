@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Reflection;
 using System.Xml;
@@ -7,6 +7,8 @@ using System.Linq;
 
 namespace MusicBeePlugin
 {
+    // Fields are written via reflection (SetIfChanged) and DataContractSerializer.
+#pragma warning disable CS0649
     [DataContract]
     public class Settings
     {
@@ -35,18 +37,44 @@ namespace MusicBeePlugin
 
         [DataMember] private string _presenceState;
 
+        // Second line of the activity card (below the song title).
         public string PresenceState
         {
-            get => _presenceState ?? "[TrackTitle]";
+            get => _presenceState ?? "[Artist]";
             set => SetIfChanged("_presenceState", value);
         }
 
         [DataMember] private string _presenceDetails;
 
+        // First (bold) line of the activity card: the song title.
         public string PresenceDetails
         {
-            get => _presenceDetails ?? "[Artist] - [Album]";
+            get => _presenceDetails ?? "[TrackTitle]";
             set => SetIfChanged("_presenceDetails", value);
+        }
+
+        [DataMember] private int? _activityType;
+
+        /// <summary>
+        /// Discord activity type: 0 = Playing, 2 = Listening, 3 = Watching, 5 = Competing.
+        /// "Listening" makes Discord show "Listening to ..." instead of "Playing MusicBee".
+        /// </summary>
+        public int ActivityType
+        {
+            get => _activityType ?? 2;
+            set => SetIfChanged("_activityType", value);
+        }
+
+        [DataMember] private int? _statusDisplay;
+
+        /// <summary>
+        /// Which field Discord shows in the member list / short status:
+        /// 0 = application name ("MusicBee"), 1 = State (artist), 2 = Details (song title).
+        /// </summary>
+        public int StatusDisplay
+        {
+            get => _statusDisplay ?? 2;
+            set => SetIfChanged("_statusDisplay", value);
         }
 
         [DataMember] private string _presenceTrackCnt;
@@ -93,9 +121,27 @@ namespace MusicBeePlugin
 
         public string LargeImageText
         {
-            get => _largeImageText ?? "MusicBee";
+            get => _largeImageText ?? "[Album]";
             set => SetIfChanged("_largeImageText", value);
         }
+
+        #region imgbb
+        [DataMember] private bool? _imgbbEnabled;
+
+        public bool ImgbbEnabled
+        {
+            get => _imgbbEnabled.HasValue && _imgbbEnabled.Value;
+            set => SetIfChanged("_imgbbEnabled", value);
+        }
+
+        [DataMember] private string _imgbbApiKey;
+
+        public string ImgbbApiKey
+        {
+            get => _imgbbApiKey ?? "";
+            set => SetIfChanged("_imgbbApiKey", value);
+        }
+        #endregion
 
         #region Custom Stuff
         [DataMember] private string _clientId;
@@ -138,12 +184,14 @@ namespace MusicBeePlugin
             set => SetIfChanged("_stoppedImage", value);
         }
 
-        [DataMember] private bool? _doNotDisplayInformation;
+        // Replaces the old inverted "_doNotDisplayInformation" option (which defaulted to showing
+        // codec/bitrate info instead of the album). Old settings files still load; the old value is ignored.
+        [DataMember] private bool? _showFileInformation;
 
-        public bool DoNotDisplayInformation
+        public bool ShowFileInformation
         {
-            get => _doNotDisplayInformation.HasValue && _doNotDisplayInformation.Value;
-            set => SetIfChanged("_doNotDisplayInformation", value);
+            get => _showFileInformation.HasValue && _showFileInformation.Value;
+            set => SetIfChanged("_showFileInformation", value);
         }
         #endregion
 
@@ -157,10 +205,13 @@ namespace MusicBeePlugin
             {
                 newSettings = Load(filePath);
             }
-            catch (Exception e) when (e is IOException || e is XmlException || e is InvalidOperationException)
+            catch (Exception e) when (e is IOException || e is XmlException || e is InvalidOperationException ||
+                                      e is SerializationException || e is UnauthorizedAccessException)
             {
                 newSettings = new Settings();
             }
+
+            if (newSettings == null) newSettings = new Settings();
 
             newSettings.FilePath = filePath;
 
@@ -218,9 +269,12 @@ namespace MusicBeePlugin
                 File.Delete(FilePath);
             }
 
-            if (Path.GetDirectoryName(FilePath) != null && Directory.Exists(Path.GetDirectoryName(FilePath)))
+            // Only remove the folder if nothing else (e.g. the imgbb cache) lives in it,
+            // Directory.Delete throws on non-empty folders.
+            var dir = Path.GetDirectoryName(FilePath);
+            if (dir != null && Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
             {
-                Directory.Delete(Path.GetDirectoryName(FilePath) ?? throw new InvalidOperationException());
+                Directory.Delete(dir);
             }
 
             Clear();
@@ -244,7 +298,7 @@ namespace MusicBeePlugin
             foreach (var fieldInfo in fields)
             {
                 if (!fieldInfo.Name.StartsWith("_")) continue;
-                if (fieldInfo.FieldType == typeof(bool?))
+                if (fieldInfo.FieldType == typeof(bool?) || fieldInfo.FieldType == typeof(int?))
                 {
                     fieldInfo.SetValue(this, null);
                 }

@@ -278,7 +278,7 @@
             this.RemindToRestart.Name = "RemindToRestart";
             this.RemindToRestart.Size = new System.Drawing.Size(202, 35);
             this.RemindToRestart.TabIndex = 16;
-            this.RemindToRestart.Text = "You just modified the Client ID. Changes will reflect after restarting MusicBee.";
+            this.RemindToRestart.Text = "Client ID changed. It will be applied when you click Save and Close.";
             this.RemindToRestart.Visible = false;
             //
             // quirksGroup
@@ -299,7 +299,7 @@
             this.helpTextForLargeImageText.Name = "helpTextForLargeImageText";
             this.helpTextForLargeImageText.Size = new System.Drawing.Size(211, 26);
             this.helpTextForLargeImageText.TabIndex = 18;
-            this.helpTextForLargeImageText.Text = "Note: Large Image Text appears only when\r\nDo not display file information is tick" + "ed";
+            this.helpTextForLargeImageText.Text = "When ticked, codec/bitrate/size replace\r\nthe Large Image Text (album).";
             //
             // displayFileInfoCheckbox
             //
@@ -308,7 +308,7 @@
             this.displayFileInfoCheckbox.Name = "displayFileInfoCheckbox";
             this.displayFileInfoCheckbox.Size = new System.Drawing.Size(163, 17);
             this.displayFileInfoCheckbox.TabIndex = 8;
-            this.displayFileInfoCheckbox.Text = "Do not display file information";
+            this.displayFileInfoCheckbox.Text = "Show file information";
             this.displayFileInfoCheckbox.UseVisualStyleBackColor = true;
             //
             // stoppedImage
@@ -508,8 +508,6 @@
         }
 
         private System.Windows.Forms.Label RemindToRestart;
-
-        private System.Windows.Forms.Label label10;
 
         #endregion
 
